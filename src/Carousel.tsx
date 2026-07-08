@@ -191,6 +191,19 @@ export function Carousel({
     }
   }, [horizontal, setActive])
 
+  // Layout changes (container resize, slide size changes) can silently move
+  // the snapped slide; re-derive active from the current scroll position.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      const position = horizontal ? track.scrollLeft : track.scrollTop
+      setActive(getActiveFromScroll(position, measure()), false)
+    })
+    observer.observe(track)
+    return () => observer.disconnect()
+  }, [horizontal, measure, setActive])
+
   // Keep the registry aligned when slides are removed.
   useEffect(() => {
     slideElsRef.current.length = slideCount

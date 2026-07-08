@@ -299,3 +299,44 @@ describe('native snap events path', () => {
     expect(root).toHaveAttribute('data-active-slide', '0')
   })
 })
+
+describe('edge cases', () => {
+  it('renders an empty track with zero slides', () => {
+    render(<Carousel aria-label="Demo">{null}</Carousel>)
+    const root = screen.getByRole('group', { name: 'Demo' })
+    expect(root.querySelector('[data-orientation]')).toBeEmptyDOMElement()
+    expect(root).toHaveAttribute('data-active-slide', '0')
+  })
+
+  it('re-derives active slide when the track resizes', () => {
+    let trigger: (() => void) | undefined
+    class TriggerableResizeObserver {
+      constructor(callback: ResizeObserverCallback) {
+        trigger = () => callback([], this as unknown as ResizeObserver)
+      }
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    const original = globalThis.ResizeObserver
+    globalThis.ResizeObserver =
+      TriggerableResizeObserver as unknown as typeof ResizeObserver
+
+    render(
+      <Carousel aria-label="Demo">
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = mockLayout(root)
+    track.scrollLeft = 300 // layout changed while no scroll event fired
+
+    act(() => {
+      trigger?.()
+    })
+
+    expect(root).toHaveAttribute('data-active-slide', '1')
+    globalThis.ResizeObserver = original
+  })
+})
