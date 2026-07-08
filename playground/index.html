@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@present-day/carousel playground</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem; }
+      .carousel { max-width: 480px; }
+      .slide { width: 100%; height: 240px; display: grid; place-items: center; font-size: 3rem; color: white; border-radius: 12px; }
+      .slide-half { width: 50%; }
+      .vertical-track { height: 240px; }
+      .dots { display: flex; gap: 8px; justify-content: center; padding: 12px; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; border: none; background: #ccc; padding: 0; }
+      .dot-active { background: #333; }
+      .nav { display: flex; gap: 8px; justify-content: center; }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
