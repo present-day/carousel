@@ -22,6 +22,69 @@ function mockLayout(root: HTMLElement, slideWidth = 300) {
   return track
 }
 
+/**
+ * Like `mockLayout`, but patches measurements on `HTMLElement.prototype`
+ * *before* mount, rather than on specific instances after it. The mount-time
+ * positioning layout effect runs synchronously inside `render()` — before
+ * `mockLayout` could reach in and stamp real instances with fake numbers —
+ * so tests asserting on that effect need the fake-but-honest numbers to
+ * already be live the moment the track and slides are created.
+ * Call the returned function to restore the original descriptors.
+ */
+function mockLayoutPrototype(slideWidth = 300) {
+  const proto = HTMLElement.prototype
+  const props = [
+    'clientWidth',
+    'scrollWidth',
+    'offsetLeft',
+    'offsetWidth',
+  ] as const
+  const originals = props.map(
+    (prop) => [prop, Object.getOwnPropertyDescriptor(proto, prop)] as const,
+  )
+
+  const isTrack = (el: HTMLElement) => el.hasAttribute('data-orientation')
+  const isSlide = (el: HTMLElement) =>
+    el.getAttribute('role') === 'group' &&
+    el.getAttribute('aria-roledescription') === 'slide'
+  const siblingIndex = (el: HTMLElement) =>
+    Array.from(el.parentElement?.children ?? []).indexOf(el)
+
+  Object.defineProperties(proto, {
+    clientWidth: {
+      configurable: true,
+      get(this: HTMLElement) {
+        return isTrack(this) ? slideWidth : 0
+      },
+    },
+    scrollWidth: {
+      configurable: true,
+      get(this: HTMLElement) {
+        return isTrack(this) ? slideWidth * this.children.length : 0
+      },
+    },
+    offsetLeft: {
+      configurable: true,
+      get(this: HTMLElement) {
+        return isSlide(this) ? siblingIndex(this) * slideWidth : 0
+      },
+    },
+    offsetWidth: {
+      configurable: true,
+      get(this: HTMLElement) {
+        return isSlide(this) ? slideWidth : 0
+      },
+    },
+  })
+
+  return () => {
+    for (const [prop, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(proto, prop, descriptor)
+      else delete (proto as unknown as Record<string, unknown>)[prop]
+    }
+  }
+}
+
 describe('Carousel structure', () => {
   it('renders root ARIA and horizontal physics styles on the track', () => {
     render(
@@ -300,6 +363,67 @@ describe('native snap events path', () => {
   })
 })
 
+describe('initial mount positioning', () => {
+  it('positions the track at a nonzero defaultSlide on mount and survives the ResizeObserver initial delivery', () => {
+    const restore = mockLayoutPrototype(300)
+    try {
+      render(
+        <Carousel aria-label="Demo" defaultSlide={2}>
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>,
+      )
+    } finally {
+      restore()
+    }
+
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = root.querySelector('[data-orientation]') as HTMLElement
+    // The ResizeObserver stub (test-setup.ts) already delivered its initial
+    // callback synchronously during render/mount, above — asserting here
+    // proves the mount effect's position wasn't clobbered by it.
+    expect(track.scrollLeft).toBe(600)
+    expect(root).toHaveAttribute('data-active-slide', '2')
+  })
+
+  it('positions the track for an initial controlled slide', () => {
+    const restore = mockLayoutPrototype(300)
+    try {
+      render(
+        <Carousel aria-label="Demo" slide={1} onSlideChange={() => {}}>
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>,
+      )
+    } finally {
+      restore()
+    }
+
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = root.querySelector('[data-orientation]') as HTMLElement
+    expect(track.scrollLeft).toBe(300)
+    expect(root).toHaveAttribute('data-active-slide', '1')
+  })
+})
+
+describe('activeIndex clamping', () => {
+  it('clamps an out-of-bounds defaultSlide to the last slide', () => {
+    render(
+      <Carousel aria-label="Demo" defaultSlide={10}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>,
+    )
+    expect(screen.getByRole('group', { name: 'Demo' })).toHaveAttribute(
+      'data-active-slide',
+      '2',
+    )
+  })
+})
+
 describe('edge cases', () => {
   it('renders an empty track with zero slides', () => {
     render(<Carousel aria-label="Demo">{null}</Carousel>)
@@ -308,7 +432,7 @@ describe('edge cases', () => {
     expect(root).toHaveAttribute('data-active-slide', '0')
   })
 
-  it('re-derives active slide when the track resizes', () => {
+  it('re-derives active slide when the track resizes, ignoring the observer initial delivery', () => {
     let trigger: (() => void) | undefined
     class TriggerableResizeObserver {
       constructor(callback: ResizeObserverCallback) {
@@ -330,8 +454,16 @@ describe('edge cases', () => {
     )
     const root = screen.getByRole('group', { name: 'Demo' })
     const track = mockLayout(root)
-    track.scrollLeft = 300 // layout changed while no scroll event fired
 
+    // First delivery mimics the real-browser callback fired right after
+    // `observe()` — the Carousel must ignore it (it carries no new info).
+    act(() => {
+      trigger?.()
+    })
+    expect(root).toHaveAttribute('data-active-slide', '0')
+
+    // A genuine, later resize: this one must be honored.
+    track.scrollLeft = 300 // layout changed while no scroll event fired
     act(() => {
       trigger?.()
     })

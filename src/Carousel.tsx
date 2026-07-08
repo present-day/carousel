@@ -27,6 +27,7 @@ import {
   CAROUSEL_ORIENTATION,
   type CarouselProps,
 } from './types'
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect'
 
 const SETTLE_DEBOUNCE_MS = 150
 
@@ -57,7 +58,13 @@ export function Carousel({
   const slideElsRef = useRef<Array<HTMLElement | null>>([])
   const [internalActive, setInternalActive] = useState(defaultSlide)
   const isControlled = slide !== undefined
-  const activeIndex = isControlled ? slide : internalActive
+  const rawActiveIndex = isControlled ? slide : internalActive
+  // Clamp so an out-of-bounds defaultSlide/slide (e.g. stale after slides
+  // shrink) can't leak into the data attribute, Markers, or Prev/Next.
+  const activeIndex =
+    slideCount > 0
+      ? Math.min(Math.max(rawActiveIndex, 0), slideCount - 1)
+      : rawActiveIndex
 
   const baseId = useId()
   const getSlideId = useCallback(
@@ -106,6 +113,22 @@ export function Carousel({
     },
     [horizontal, measure, slideCount],
   )
+
+  // Mount-only: instantly position the track at the initial active slide
+  // (nonzero defaultSlide, or an initial controlled `slide`). Runs as a
+  // layout effect so it lands before paint and before the ResizeObserver
+  // below attaches — otherwise consumers see a flash of slide 0, or the
+  // observer's own initial delivery (see below) can clobber it first.
+  useIsomorphicLayoutEffect(() => {
+    const track = trackRef.current
+    if (!track || activeIndex <= 0) return
+    const target = measure()[activeIndex]
+    if (target === undefined) return
+    if (horizontal) track.scrollLeft = target
+    else track.scrollTop = target
+    // Mount-only by design: re-positioning after this belongs to
+    // scrollToIndex (controlled-prop effect, Markers, Prev/Next), not here.
+  }, [])
 
   // Controlled mode: follow the slide prop.
   useEffect(() => {
@@ -193,10 +216,21 @@ export function Carousel({
 
   // Layout changes (container resize, slide size changes) can silently move
   // the snapped slide; re-derive active from the current scroll position.
+  // Real browsers deliver an initial callback right after `observe()` is
+  // called, reporting the already-known size — that delivery carries no new
+  // information and must not clobber the position the mount effect above
+  // just set. `firstDeliveryRef` swallows exactly that one delivery per
+  // `observe()` call; every delivery after it re-derives as normal.
+  const firstDeliveryRef = useRef(true)
   useEffect(() => {
     const track = trackRef.current
     if (!track || typeof ResizeObserver === 'undefined') return
+    firstDeliveryRef.current = true
     const observer = new ResizeObserver(() => {
+      if (firstDeliveryRef.current) {
+        firstDeliveryRef.current = false
+        return
+      }
       const position = horizontal ? track.scrollLeft : track.scrollTop
       setActive(getActiveFromScroll(position, measure()), false)
     })

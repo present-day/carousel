@@ -18,6 +18,9 @@ export function Markers({
   const { activeIndex, slideCount, orientation, getSlideId, scrollToIndex } =
     useCarouselContext('Carousel.Markers')
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
+  // Trim stale refs when slideCount shrinks, including down to <= 1 (the
+  // early return below stops rendering buttons entirely).
+  tabRefs.current.length = slideCount
 
   if (slideCount <= 1) return null
 

@@ -10,7 +10,7 @@ Headless React carousel built on native CSS scroll snap. The browser owns the ph
 - **Headless.** No bundled CSS, no theme to fight — style everything via `classNames`, including fully custom markers via `renderMarker`.
 - **Accessible by default.** WAI-ARIA carousel pattern: labeled slides, marker tablist with roving tabindex and keyboard nav, honest `prefers-reduced-motion` handling.
 
-No infinite looping or autoplay — both require JS-physics hacks this library deliberately avoids. If you need those, use Embla.
+No infinite looping or autoplay. Looping requires scroll-teleport hacks to fake an infinite track; autoplay just needs a timer, but it's out of scope to keep this library tiny and headless. If you need either, use Embla.
 
 ## Install
 
@@ -25,7 +25,10 @@ Peer dependencies: `react`, `react-dom` (v18 or v19).
 ## Basic usage
 
 ```tsx
+import { useState } from 'react'
 import { Carousel } from '@present-day/carousel'
+
+const [current, setCurrent] = useState(0)
 
 <Carousel aria-label="Featured products" onSlideChange={setCurrent}>
   <Carousel.Slide className="slide">1</Carousel.Slide>
@@ -132,7 +135,9 @@ Three tiers of progressive enhancement, each falling back gracefully:
 Supporting browsers can skip `Carousel.Markers` entirely and render dots with pure CSS:
 
 ```css
-/* Chrome 135+, Safari 18.2+ — no React markers needed */
+/* Chrome/Edge 135+ — no React markers needed. `::scroll-marker` support is
+   still landing across browsers; check current support before relying on it
+   as your only navigation (caniuse: css-scroll-marker). */
 .my-track {
   scroll-marker-group: after;
 }

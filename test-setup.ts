@@ -1,13 +1,13 @@
 import '@testing-library/jest-dom'
 
-if (typeof global.requestAnimationFrame === 'undefined') {
-  global.requestAnimationFrame = (cb: FrameRequestCallback) => {
+if (typeof globalThis.requestAnimationFrame === 'undefined') {
+  globalThis.requestAnimationFrame = (cb: FrameRequestCallback) => {
     return setTimeout(() => cb(performance.now()), 0) as unknown as number
   }
 }
 
-if (typeof global.cancelAnimationFrame === 'undefined') {
-  global.cancelAnimationFrame = (id: number) => {
+if (typeof globalThis.cancelAnimationFrame === 'undefined') {
+  globalThis.cancelAnimationFrame = (id: number) => {
     clearTimeout(id)
   }
 }
@@ -28,12 +28,28 @@ Element.prototype.scrollTo = function scrollTo(
   if (options?.top !== undefined) this.scrollTop = options.top
 } as typeof Element.prototype.scrollTo
 
-// Minimal ResizeObserver stub; tests that need to fire it can extend this.
+// Minimal ResizeObserver stub. Real browsers deliver an initial callback
+// synchronously-ish right after `observe()` is called (reporting the
+// already-known size); mimic that here so components that need to guard
+// against it are exercised honestly. Tests that need to fire additional,
+// later deliveries can still extend this via a custom global override.
 class ResizeObserverStub {
-  observe() {}
+  #callback: ResizeObserverCallback
+
+  constructor(callback: ResizeObserverCallback) {
+    this.#callback = callback
+  }
+
+  observe(target: Element) {
+    this.#callback(
+      [{ target } as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    )
+  }
   unobserve() {}
   disconnect() {}
 }
-if (typeof global.ResizeObserver === 'undefined') {
-  global.ResizeObserver = ResizeObserverStub as unknown as typeof ResizeObserver
+if (typeof globalThis.ResizeObserver === 'undefined') {
+  globalThis.ResizeObserver =
+    ResizeObserverStub as unknown as typeof ResizeObserver
 }

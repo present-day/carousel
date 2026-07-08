@@ -101,6 +101,25 @@ describe('Carousel.Markers', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
   })
 
+  it('clamps an out-of-bounds defaultSlide so a marker keeps a valid roving tabindex', () => {
+    render(
+      <Carousel aria-label="Demo" defaultSlide={10}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+        <Markers />
+      </Carousel>,
+    )
+    expect(screen.getByRole('group', { name: 'Demo' })).toHaveAttribute(
+      'data-active-slide',
+      '2',
+    )
+    const tabs = screen.getAllByRole('tab')
+    expect(tabs).toHaveLength(3)
+    expect(tabs[2]).toHaveAttribute('tabindex', '0')
+    expect(tabs[2]).toHaveAttribute('aria-selected', 'true')
+  })
+
   it('applies marker classNames including the active variant', () => {
     render(
       <Carousel aria-label="Demo" defaultSlide={1}>
