@@ -155,6 +155,42 @@ export function Carousel({
     }
   }, [horizontal, measure, setActive])
 
+  // Native path: the browser reports its chosen snap target directly.
+  // scrollsnapchanging fires mid-gesture (eager UI update); scrollsnapchange
+  // fires once the scroll settles on a new target.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || !supportsSnapEvents()) return
+
+    type SnapEvent = Event & {
+      snapTargetInline: Element | null
+      snapTargetBlock: Element | null
+    }
+    const indexOfTarget = (event: Event): number => {
+      const snapEvent = event as SnapEvent
+      const target = horizontal
+        ? snapEvent.snapTargetInline
+        : snapEvent.snapTargetBlock
+      if (!target) return -1
+      return slideElsRef.current.indexOf(target as HTMLElement)
+    }
+    const onChanging = (event: Event) => {
+      const index = indexOfTarget(event)
+      if (index >= 0) setActive(index, false)
+    }
+    const onChange = (event: Event) => {
+      const index = indexOfTarget(event)
+      if (index >= 0) setActive(index, true)
+    }
+
+    track.addEventListener('scrollsnapchanging', onChanging)
+    track.addEventListener('scrollsnapchange', onChange)
+    return () => {
+      track.removeEventListener('scrollsnapchanging', onChanging)
+      track.removeEventListener('scrollsnapchange', onChange)
+    }
+  }, [horizontal, setActive])
+
   // Keep the registry aligned when slides are removed.
   useEffect(() => {
     slideElsRef.current.length = slideCount

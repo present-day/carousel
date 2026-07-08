@@ -223,3 +223,79 @@ describe('reduced motion', () => {
     window.matchMedia = original
   })
 })
+
+describe('native snap events path', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'onscrollsnapchange', {
+      value: null,
+      configurable: true,
+    })
+  })
+  afterEach(() => {
+    // @ts-expect-error cleanup of test-only property
+    delete window.onscrollsnapchange
+  })
+
+  function dispatchSnapEvent(
+    track: HTMLElement,
+    type: string,
+    target: Element,
+  ) {
+    const event = new Event(type, { bubbles: false })
+    Object.defineProperty(event, 'snapTargetInline', { value: target })
+    Object.defineProperty(event, 'snapTargetBlock', { value: target })
+    act(() => {
+      track.dispatchEvent(event)
+    })
+  }
+
+  it('updates active slide eagerly on scrollsnapchanging without settling', () => {
+    const onSlideChange = vi.fn()
+    render(
+      <Carousel aria-label="Demo" onSlideChange={onSlideChange}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = root.querySelector('[data-orientation]') as HTMLElement
+    const slideTwo = screen.getByRole('group', { name: '2 of 2' })
+
+    dispatchSnapEvent(track, 'scrollsnapchanging', slideTwo)
+
+    expect(root).toHaveAttribute('data-active-slide', '1')
+    expect(onSlideChange).not.toHaveBeenCalled()
+  })
+
+  it('settles and fires onSlideChange on scrollsnapchange', () => {
+    const onSlideChange = vi.fn()
+    render(
+      <Carousel aria-label="Demo" onSlideChange={onSlideChange}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = root.querySelector('[data-orientation]') as HTMLElement
+    const slideTwo = screen.getByRole('group', { name: '2 of 2' })
+
+    dispatchSnapEvent(track, 'scrollsnapchange', slideTwo)
+
+    expect(root).toHaveAttribute('data-active-slide', '1')
+    expect(onSlideChange).toHaveBeenCalledWith(1)
+  })
+
+  it('ignores snap events whose target is not a registered slide', () => {
+    render(
+      <Carousel aria-label="Demo">
+        <Slide>one</Slide>
+      </Carousel>,
+    )
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = root.querySelector('[data-orientation]') as HTMLElement
+
+    dispatchSnapEvent(track, 'scrollsnapchange', document.body)
+
+    expect(root).toHaveAttribute('data-active-slide', '0')
+  })
+})
