@@ -1,7 +1,26 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Carousel } from './Carousel'
 import { Slide } from './Slide'
+
+/** Give track/slides real-looking layout metrics (jsdom reports all zeros). */
+function mockLayout(root: HTMLElement, slideWidth = 300) {
+  const track = root.querySelector('[data-orientation]') as HTMLElement
+  Object.defineProperties(track, {
+    clientWidth: { value: slideWidth, configurable: true },
+    scrollWidth: {
+      value: slideWidth * track.children.length,
+      configurable: true,
+    },
+  })
+  Array.from(track.children).forEach((slide, i) => {
+    Object.defineProperties(slide, {
+      offsetLeft: { value: slideWidth * i, configurable: true },
+      offsetWidth: { value: slideWidth, configurable: true },
+    })
+  })
+  return track
+}
 
 describe('Carousel structure', () => {
   it('renders root ARIA and horizontal physics styles on the track', () => {
@@ -65,5 +84,142 @@ describe('Carousel structure', () => {
     expect(screen.getByRole('group', { name: '1 of 1' })).toHaveStyle({
       scrollSnapAlign: 'center',
     })
+  })
+})
+
+describe('active slide state (fallback path)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  // jsdom 29 ships `onscrollend`, so supportsScrollEnd() is true here and the
+  // fallback effect settles via the `scrollend` listener rather than arming
+  // the 150ms debounce timer. We flush timers for the rAF-throttled eager
+  // update, then dispatch `scrollend` ourselves to trigger the settled update.
+  it('updates active slide from scroll position and settles via scrollend', () => {
+    const onSlideChange = vi.fn()
+    render(
+      <Carousel aria-label="Demo" onSlideChange={onSlideChange}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>,
+    )
+    const root = screen.getByRole('group', { name: 'Demo' })
+    const track = mockLayout(root)
+
+    track.scrollLeft = 300
+    fireEvent.scroll(track)
+    act(() => {
+      vi.runAllTimers() // flush mocked rAF for the eager update
+    })
+    fireEvent(track, new Event('scrollend'))
+
+    expect(root).toHaveAttribute('data-active-slide', '1')
+    expect(onSlideChange).toHaveBeenCalledTimes(1)
+    expect(onSlideChange).toHaveBeenCalledWith(1)
+  })
+
+  it('does not fire onSlideChange when settling on the same slide', () => {
+    const onSlideChange = vi.fn()
+    render(
+      <Carousel aria-label="Demo" onSlideChange={onSlideChange}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+
+    track.scrollLeft = 20 // wobble that settles back on slide 0
+    fireEvent.scroll(track)
+    act(() => {
+      vi.runAllTimers()
+    })
+    fireEvent(track, new Event('scrollend'))
+
+    expect(onSlideChange).not.toHaveBeenCalled()
+  })
+
+  it('starts at defaultSlide', () => {
+    render(
+      <Carousel aria-label="Demo" defaultSlide={2}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>,
+    )
+    expect(screen.getByRole('group', { name: 'Demo' })).toHaveAttribute(
+      'data-active-slide',
+      '2',
+    )
+  })
+})
+
+describe('controlled mode', () => {
+  it('derives active slide from the slide prop', () => {
+    render(
+      <Carousel aria-label="Demo" slide={1} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    expect(screen.getByRole('group', { name: 'Demo' })).toHaveAttribute(
+      'data-active-slide',
+      '1',
+    )
+  })
+
+  it('scrolls the track when the slide prop changes', () => {
+    const { rerender } = render(
+      <Carousel aria-label="Demo" slide={0} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>,
+    )
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    const scrollTo = vi.spyOn(track, 'scrollTo')
+
+    rerender(
+      <Carousel aria-label="Demo" slide={2} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>,
+    )
+
+    expect(scrollTo).toHaveBeenCalledWith({ left: 600, behavior: 'smooth' })
+  })
+})
+
+describe('reduced motion', () => {
+  it('uses instant scrolling when prefers-reduced-motion is set', () => {
+    const original = window.matchMedia
+    window.matchMedia = ((query: string) =>
+      ({
+        matches: query.includes('reduce'),
+      }) as MediaQueryList) as typeof window.matchMedia
+
+    const { rerender } = render(
+      <Carousel aria-label="Demo" slide={0} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    const scrollTo = vi.spyOn(track, 'scrollTo')
+
+    rerender(
+      <Carousel aria-label="Demo" slide={1} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>,
+    )
+
+    expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: 'auto' })
+    window.matchMedia = original
   })
 })

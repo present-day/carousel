@@ -3,6 +3,7 @@ import {
   type CSSProperties,
   isValidElement,
   useCallback,
+  useEffect,
   useId,
   useMemo,
   useRef,
@@ -15,16 +16,25 @@ import {
 } from './context'
 import { join } from './join'
 import { Slide } from './Slide'
+import { getActiveFromScroll, getSnapPositions } from './snapMath'
+import {
+  prefersReducedMotion,
+  supportsScrollEnd,
+  supportsSnapEvents,
+} from './support'
 import {
   CAROUSEL_ALIGN,
   CAROUSEL_ORIENTATION,
   type CarouselProps,
 } from './types'
 
+const SETTLE_DEBOUNCE_MS = 150
+
 export function Carousel({
   children,
   defaultSlide = 0,
   slide,
+  onSlideChange,
   orientation = CAROUSEL_ORIENTATION.horizontal,
   align = CAROUSEL_ALIGN.start,
   classNames,
@@ -45,8 +55,7 @@ export function Carousel({
 
   const trackRef = useRef<HTMLDivElement | null>(null)
   const slideElsRef = useRef<Array<HTMLElement | null>>([])
-  // Task 5 adds the setter: const [internalActive, setInternalActive] = useState(defaultSlide)
-  const [internalActive] = useState(defaultSlide)
+  const [internalActive, setInternalActive] = useState(defaultSlide)
   const isControlled = slide !== undefined
   const activeIndex = isControlled ? slide : internalActive
 
@@ -59,8 +68,97 @@ export function Carousel({
     slideElsRef.current[index] = el
   }, [])
 
-  // Replaced with a real implementation in the navigation task.
-  const scrollToIndex = useCallback((_index: number) => {}, [])
+  const lastSettledRef = useRef(isControlled ? slide : defaultSlide)
+
+  const setActive = useCallback(
+    (index: number, settled: boolean) => {
+      if (!isControlled) setInternalActive(index)
+      if (settled && index !== lastSettledRef.current) {
+        lastSettledRef.current = index
+        onSlideChange?.(index)
+      }
+    },
+    [isControlled, onSlideChange],
+  )
+
+  const measure = useCallback((): number[] => {
+    const track = trackRef.current
+    if (!track) return []
+    const slides = slideElsRef.current.filter(
+      (el): el is HTMLElement => el !== null,
+    )
+    return getSnapPositions(track, slides, align, orientation)
+  }, [align, orientation])
+
+  const scrollToIndex = useCallback(
+    (index: number) => {
+      const track = trackRef.current
+      if (!track || slideCount === 0) return
+      const clamped = Math.min(Math.max(index, 0), slideCount - 1)
+      const target = measure()[clamped]
+      if (target === undefined) return
+      const behavior: ScrollBehavior = prefersReducedMotion()
+        ? 'auto'
+        : 'smooth'
+      track.scrollTo(
+        horizontal ? { left: target, behavior } : { top: target, behavior },
+      )
+    },
+    [horizontal, measure, slideCount],
+  )
+
+  // Controlled mode: follow the slide prop.
+  useEffect(() => {
+    if (isControlled && slide !== lastSettledRef.current) {
+      scrollToIndex(slide)
+    }
+  }, [isControlled, slide, scrollToIndex])
+
+  // Fallback active-state tracking for browsers without scroll-snap events
+  // (Firefox, Safari < 18.2): rAF-throttled scroll + scrollend/debounce settle.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || supportsSnapEvents()) return
+
+    let frame = 0
+    let settleTimer: ReturnType<typeof setTimeout> | undefined
+    const readActive = () =>
+      getActiveFromScroll(
+        horizontal ? track.scrollLeft : track.scrollTop,
+        measure(),
+      )
+
+    const onScroll = () => {
+      if (!frame) {
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          setActive(readActive(), false)
+        })
+      }
+      if (!supportsScrollEnd()) {
+        if (settleTimer) clearTimeout(settleTimer)
+        settleTimer = setTimeout(
+          () => setActive(readActive(), true),
+          SETTLE_DEBOUNCE_MS,
+        )
+      }
+    }
+    const onScrollEnd = () => setActive(readActive(), true)
+
+    track.addEventListener('scroll', onScroll, { passive: true })
+    if (supportsScrollEnd()) track.addEventListener('scrollend', onScrollEnd)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      if (settleTimer) clearTimeout(settleTimer)
+      track.removeEventListener('scroll', onScroll)
+      track.removeEventListener('scrollend', onScrollEnd)
+    }
+  }, [horizontal, measure, setActive])
+
+  // Keep the registry aligned when slides are removed.
+  useEffect(() => {
+    slideElsRef.current.length = slideCount
+  }, [slideCount])
 
   const trackStyle: CSSProperties = {
     position: 'relative',
