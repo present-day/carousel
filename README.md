@@ -2,6 +2,8 @@
 
 Headless React carousel built on native CSS scroll snap. The browser owns the physics; the library owns state, navigation, and accessibility.
 
+**[▶ Try the live playground](https://present-day.github.io/carousel/)**
+
 ## Why this and not Swiper/Embla?
 
 - **Native physics, zero JS in the scroll path.** Swiper/Embla reimplement momentum/snapping in JavaScript; this library lets CSS scroll snap do it, so swipes feel exactly like the platform because they ARE the platform.
