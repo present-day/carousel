@@ -2,7 +2,7 @@
 
 Headless React carousel built on native CSS scroll snap. The browser owns the physics; the library owns state, navigation, and accessibility.
 
-**[▶ Try the live playground](https://present-day.github.io/carousel/)**
+**[▶ Try it in Storybook](https://present-day.github.io/carousel/)**
 
 ## Why this and not Swiper/Embla?
 
@@ -167,6 +167,16 @@ The root element carries `data-active-slide={index}` at all times, so you can ta
 ```css
 [data-active-slide='0'] .progress { width: 20%; }
 ```
+
+## Development
+
+```bash
+bun run storybook   # http://localhost:6006 (toolbar: Theme)
+bun run test
+bun run build
+```
+
+To test swipe feel on a phone, open a story's standalone `iframe.html?id=<story-id>` URL (for example, `https://present-day.github.io/carousel/iframe.html?id=carousel--horizontal`) so the Storybook UI doesn't compete with the carousel for touch gestures.
 
 ## License
 

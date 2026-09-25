@@ -34,7 +34,7 @@ external CSS (the reveal-row pattern).
 - Name: `@present-day/carousel`
 - Peer deps: `react`, `react-dom` (^18 || ^19). Zero runtime deps.
 - Toolchain: bun, tsup, vitest (+ jsdom), biome — mirror reveal-row.
-- Layout: `src/`, `playground/`, `docs/`, `dist/`.
+- Layout: `src/`, `stories/`, `docs/`, `dist/`.
 
 ## API
 
@@ -129,8 +129,7 @@ WAI-ARIA carousel pattern (grouped-slides variant, no autoplay concerns):
   `scrollsnapchanging`/`scrollsnapchange` events, fallback path via synthetic
   scroll events, controlled/uncontrolled state, a11y roles/attributes,
   keyboard navigation on markers.
-- Playground page for real-device gesture feel (both orientations), as in
-  reveal-row.
+- Storybook stories for real-device gesture feel (both orientations).
 
 ## Open questions
 

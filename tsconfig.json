@@ -18,7 +18,7 @@
     "declarationMap": true,
     "sourceMap": true
   },
-  "include": ["src/**/*", "test-setup.ts"],
+  "include": ["src/**/*", "stories/**/*", ".storybook/**/*", "test-setup.ts"],
   "exclude": ["node_modules", "dist"],
   "types": ["vitest/globals", "@testing-library/jest-dom"]
 }
