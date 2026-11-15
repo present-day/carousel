@@ -201,9 +201,25 @@ export function Carousel({
       const index = indexOfTarget(event)
       if (index >= 0) setActive(index, false)
     }
+    // Once the scroll has settled, the browser's target sits at the current
+    // position (snap positions are clamped, so end slides that share one
+    // still match). Chrome also fires a late scrollsnapchange naming slide 0
+    // after the mount effect jumps to a nonzero slide; that stale target is
+    // elsewhere, so settle on the slide actually under the track instead.
     const onChange = (event: Event) => {
       const index = indexOfTarget(event)
-      if (index >= 0) setActive(index, true)
+      if (index < 0) return
+      const track = trackRef.current
+      const positions = measure()
+      const target = positions[index]
+      if (!track || target === undefined) return setActive(index, true)
+      const position = horizontal ? track.scrollLeft : track.scrollTop
+      setActive(
+        Math.abs(target - position) <= 1
+          ? index
+          : getActiveFromScroll(position, positions),
+        true,
+      )
     }
 
     track.addEventListener('scrollsnapchanging', onChanging)
@@ -212,7 +228,7 @@ export function Carousel({
       track.removeEventListener('scrollsnapchanging', onChanging)
       track.removeEventListener('scrollsnapchange', onChange)
     }
-  }, [horizontal, setActive])
+  }, [horizontal, measure, setActive])
 
   // Layout changes (container resize, slide size changes) can silently move
   // the snapped slide; re-derive active from the current scroll position.

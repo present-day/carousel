@@ -361,6 +361,86 @@ describe('native snap events path', () => {
 
     expect(root).toHaveAttribute('data-active-slide', '0')
   })
+
+  // Chrome fires a late scrollsnapchange naming slide 0 after the mount effect
+  // jumps the track to a nonzero starting slide.
+  it('ignores a stale scrollsnapchange after starting on a controlled slide', () => {
+    const onSlideChange = vi.fn()
+    const restore = mockLayoutPrototype(300)
+    try {
+      render(
+        <Carousel aria-label="Demo" slide={1} onSlideChange={onSlideChange}>
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>,
+      )
+      const root = screen.getByRole('group', { name: 'Demo' })
+      const track = root.querySelector('[data-orientation]') as HTMLElement
+      const slideOne = screen.getByRole('group', { name: '1 of 3' })
+
+      dispatchSnapEvent(track, 'scrollsnapchange', slideOne)
+
+      expect(track.scrollLeft).toBe(300)
+      expect(onSlideChange).not.toHaveBeenCalled()
+      expect(root).toHaveAttribute('data-active-slide', '1')
+    } finally {
+      restore()
+    }
+  })
+
+  it('ignores a stale scrollsnapchange after starting on a nonzero defaultSlide', () => {
+    const onSlideChange = vi.fn()
+    const restore = mockLayoutPrototype(300)
+    try {
+      render(
+        <Carousel
+          aria-label="Demo"
+          defaultSlide={2}
+          onSlideChange={onSlideChange}
+        >
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>,
+      )
+      const root = screen.getByRole('group', { name: 'Demo' })
+      const track = root.querySelector('[data-orientation]') as HTMLElement
+      const slideOne = screen.getByRole('group', { name: '1 of 3' })
+
+      dispatchSnapEvent(track, 'scrollsnapchange', slideOne)
+
+      expect(onSlideChange).not.toHaveBeenCalled()
+      expect(root).toHaveAttribute('data-active-slide', '2')
+    } finally {
+      restore()
+    }
+  })
+
+  it('trusts scrollsnapchange when its target matches the settled position', () => {
+    const onSlideChange = vi.fn()
+    const restore = mockLayoutPrototype(300)
+    try {
+      render(
+        <Carousel aria-label="Demo" onSlideChange={onSlideChange}>
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>,
+      )
+      const root = screen.getByRole('group', { name: 'Demo' })
+      const track = root.querySelector('[data-orientation]') as HTMLElement
+      const slideThree = screen.getByRole('group', { name: '3 of 3' })
+
+      track.scrollLeft = 600
+      dispatchSnapEvent(track, 'scrollsnapchange', slideThree)
+
+      expect(onSlideChange).toHaveBeenCalledWith(2)
+      expect(root).toHaveAttribute('data-active-slide', '2')
+    } finally {
+      restore()
+    }
+  })
 })
 
 describe('initial mount positioning', () => {
