@@ -27,7 +27,10 @@ type StoryArgs = Pick<
   showButtons: boolean
 }
 
-function Slides({ count, half }: { count: number; half?: boolean }) {
+// A plain function, not a component: Carousel only places direct
+// Carousel.Slide children in its track, so a wrapper component would
+// leave the slides outside it.
+function slides(count: number, half = false) {
   return COLORS.slice(0, count).map((color, i) => (
     <Carousel.Slide
       key={color}
@@ -72,7 +75,7 @@ function Demo({
           track: vertical ? 'demo-vertical-track' : undefined,
         }}
       >
-        <Slides count={slideCount} half={slidesPerPage === 2} />
+        {slides(slideCount, slidesPerPage === 2)}
         {showMarkers && <Carousel.Markers classNames={DOTS} />}
         {showButtons && <Nav />}
       </Carousel>
@@ -188,7 +191,7 @@ export const Controlled: Story = {
           onSlideChange={setSlide}
           classNames={{ root: 'demo-carousel' }}
         >
-          <Slides count={COLORS.length} />
+          {slides(COLORS.length)}
           <Carousel.Markers classNames={DOTS} />
         </Carousel>
       </>
@@ -204,7 +207,7 @@ export const CustomMarkers: Story = {
       aria-label="Custom markers demo"
       classNames={{ root: 'demo-carousel' }}
     >
-      <Slides count={COLORS.length} />
+      {slides(COLORS.length)}
       <Carousel.Markers
         aria-label="Thumbnails"
         classNames={{
