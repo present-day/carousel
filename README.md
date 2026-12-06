@@ -178,6 +178,10 @@ bun run build
 
 To test swipe feel on a phone, open a story's standalone `iframe.html?id=<story-id>` URL (for example, `https://present-day.github.io/carousel/iframe.html?id=carousel--horizontal`) so the Storybook UI doesn't compete with the carousel for touch gestures.
 
+## Made by Present Day
+
+[Present Day](https://present.day) is a small New York studio that designs and builds apps that ship. See what else we've made, or hire us to build yours, at [present.day](https://present.day).
+
 ## License
 
 MIT
