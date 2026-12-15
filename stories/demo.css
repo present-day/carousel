@@ -74,3 +74,35 @@
   margin: 0 0 12px;
   font-variant-numeric: tabular-nums;
 }
+
+.demo-overview {
+  display: grid;
+  grid-template-columns: repeat(2, 300px);
+  inline-size: max-content;
+  gap: 28px 32px;
+}
+
+.demo-overview figure {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  margin: 0;
+}
+
+.demo-overview .demo-slide,
+.demo-overview .demo-vertical-track {
+  height: 160px;
+}
+
+.demo-caption {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.demo-thumb-fill {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  border-radius: 4px;
+}

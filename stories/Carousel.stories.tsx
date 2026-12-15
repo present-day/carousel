@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import {
   CAROUSEL_ALIGN,
   CAROUSEL_ORIENTATION,
@@ -231,5 +231,80 @@ export const CustomMarkers: Story = {
       />
       <Nav />
     </Carousel>
+  ),
+}
+
+const THUMBS = {
+  list: 'demo-thumbs',
+  marker: 'demo-thumb',
+  markerActive: 'demo-thumb--active',
+}
+
+function thumb(index: number) {
+  return (
+    <span className="demo-thumb-fill" style={{ background: COLORS[index] }}>
+      {index + 1}
+    </span>
+  )
+}
+
+const OVERVIEW_PANELS = [
+  { label: 'orientation="horizontal"', props: {}, markers: DOTS },
+  {
+    label: 'align="center", two per page',
+    props: { align: CAROUSEL_ALIGN.center },
+    half: true,
+    markers: DOTS,
+  },
+  {
+    label: 'orientation="vertical"',
+    props: { orientation: CAROUSEL_ORIENTATION.vertical },
+    markers: DOTS,
+  },
+  {
+    label: 'Markers with renderMarker',
+    props: {},
+    markers: THUMBS,
+    renderMarker: thumb,
+  },
+] satisfies {
+  label: string
+  props: Partial<CarouselProps>
+  half?: boolean
+  markers: typeof DOTS
+  renderMarker?: (index: number) => ReactNode
+}[]
+
+/** Every option at once, as captured for the README. */
+export const Overview: Story = {
+  parameters: { controls: { disable: true } },
+  render: () => (
+    <div className="demo-overview">
+      {OVERVIEW_PANELS.map(({ label, props, markers, ...panel }) => (
+        <figure key={label}>
+          <figcaption className="demo-caption">{label}</figcaption>
+          <Carousel
+            {...props}
+            aria-label={label}
+            classNames={{
+              root: 'demo-carousel',
+              track:
+                props.orientation === CAROUSEL_ORIENTATION.vertical
+                  ? 'demo-vertical-track'
+                  : undefined,
+            }}
+          >
+            {slides(COLORS.length, 'half' in panel)}
+            <Carousel.Markers
+              classNames={markers}
+              renderMarker={
+                'renderMarker' in panel ? panel.renderMarker : undefined
+              }
+            />
+            <Nav />
+          </Carousel>
+        </figure>
+      ))}
+    </div>
   ),
 }
