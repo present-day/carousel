@@ -4,6 +4,13 @@ Headless React carousel built on native CSS scroll snap. The browser owns the ph
 
 **[▶ Try it in Storybook](https://present-day.github.io/carousel/)**
 
+<picture>
+  <source srcset="https://raw.githubusercontent.com/present-day/carousel/main/docs/images/options.webp" type="image/webp" />
+  <img src="https://raw.githubusercontent.com/present-day/carousel/main/docs/images/options.gif" width="680" alt="Four carousels, each labeled with its options, step through five colored slides with their next buttons and jump back to the first through their markers, in light mode and then dark: horizontal, two slides per page snapped to the center, vertical, and numbered thumbnail markers from renderMarker" />
+</picture>
+
+The [Overview](https://present-day.github.io/carousel/?path=/story/carousel--overview) story shows the same carousels.
+
 ## Why this and not Swiper/Embla?
 
 - **Native physics, zero JS in the scroll path.** Swiper/Embla reimplement momentum/snapping in JavaScript; this library lets CSS scroll snap do it, so swipes feel exactly like the platform because they ARE the platform.
