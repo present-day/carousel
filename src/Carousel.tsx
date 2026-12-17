@@ -53,6 +53,9 @@ export function Carousel({
     (item) => !(isValidElement(item) && item.type === Slide),
   )
   const slideCount = slideItems.length
+  const slideKeys = slideItems
+    .map((item) => (isValidElement(item) ? item.key : ''))
+    .join()
 
   const trackRef = useRef<HTMLDivElement | null>(null)
   const slideElsRef = useRef<Array<HTMLElement | null>>([])
@@ -229,6 +232,28 @@ export function Carousel({
       track.removeEventListener('scrollsnapchange', onChange)
     }
   }, [horizontal, measure, setActive])
+
+  // Not every browser makes scrolling elements keyboard-focusable on its own.
+  // Slides are observed too, since they can grow without resizing the track.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const update = () => {
+      const overflows = horizontal
+        ? track.scrollWidth - track.clientWidth > 1
+        : track.scrollHeight - track.clientHeight > 1
+      if (overflows) track.tabIndex = 0
+      else track.removeAttribute('tabindex')
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(track)
+    for (const slide of track.children) {
+      observer.observe(slide, { box: 'border-box' })
+    }
+    return () => observer.disconnect()
+  }, [horizontal, slideKeys])
 
   // Layout changes (container resize, slide size changes) can silently move
   // the snapped slide; re-derive active from the current scroll position.
