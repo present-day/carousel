@@ -32,9 +32,11 @@ export function isRtl(el: HTMLElement): boolean {
   return getComputedStyle(el).direction === 'rtl'
 }
 
-/** How far the track is scrolled from its first slide, in either direction. */
+/** How far the track is scrolled from its first slide, in either reading direction. */
 export function getScrollOffset(track: HTMLElement, horizontal: boolean) {
-  return horizontal ? Math.abs(track.scrollLeft) : track.scrollTop
+  if (!horizontal) return track.scrollTop
+  // Safari also reports the stretch past the first slide, as the opposite sign.
+  return Math.max(0, isRtl(track) ? -track.scrollLeft : track.scrollLeft)
 }
 
 /**

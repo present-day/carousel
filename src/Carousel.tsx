@@ -124,7 +124,9 @@ export function Carousel({
       const behavior: ScrollBehavior = prefersReducedMotion()
         ? 'auto'
         : 'smooth'
-      aimRef.current = clamped
+      // With nowhere to go, no scroll would end and clear the aim.
+      const moves = Math.abs(target - getScrollOffset(track, horizontal)) > 1
+      aimRef.current = moves ? clamped : null
       track.scrollTo(
         horizontal
           ? { left: isRtl(track) ? -target : target, behavior }
@@ -135,8 +137,19 @@ export function Carousel({
   )
 
   const scrollBySlides = useCallback(
-    (count: number) => scrollToIndex((aimRef.current ?? activeIndex) + count),
-    [activeIndex, scrollToIndex],
+    (step: 1 | -1) => {
+      const from = aimRef.current ?? activeIndex
+      const positions = measure()
+      const start = positions[from]
+      // With several slides in view, the last ones share a scroll position.
+      const next = (i: number): number => {
+        const position = positions[i]
+        if (position === undefined || start === undefined) return from + step
+        return Math.abs(position - start) > 1 ? i : next(i + step)
+      }
+      scrollToIndex(next(from + step))
+    },
+    [activeIndex, measure, scrollToIndex],
   )
   const focusTrack = useCallback(
     () => trackRef.current?.focus({ preventScroll: true }),
@@ -250,11 +263,16 @@ export function Carousel({
 
     // A glide that is stopped and returned to its start fires no
     // scrollsnapchange, which would leave the slide it was heading for active.
-    const onScrollEnd = () =>
+    const onScrollEnd = () => {
+      const position = getScrollOffset(track, horizontal)
+      const positions = measure()
+      const last = lastSettledRef.current
+      const stillThere = Math.abs((positions[last] ?? -2) - position) <= 1
       setActive(
-        getActiveFromScroll(getScrollOffset(track, horizontal), measure()),
+        stillThere ? last : getActiveFromScroll(position, positions),
         true,
       )
+    }
 
     track.addEventListener('scrollsnapchanging', onChanging)
     track.addEventListener('scrollsnapchange', onChange)

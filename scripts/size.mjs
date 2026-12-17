@@ -8,7 +8,7 @@ import { build } from 'esbuild'
 const BUDGETS = [
   {
     code: "export * from './dist/index.mjs'",
-    js: 3271,
+    js: 3386,
   },
 ]
 

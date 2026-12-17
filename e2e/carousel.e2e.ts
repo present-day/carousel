@@ -163,6 +163,39 @@ test.describe('interrupting', () => {
     await expectAt(page, 2)
   })
 
+  for (const query of ['half', 'third'])
+    test(`one press always moves, with several in view (${query})`, async ({
+      page,
+    }) => {
+      await page.goto(`/?${query}`)
+      const at = () => track(page).evaluate((el) => Math.round(el.scrollLeft))
+      const end = await track(page).evaluate(
+        (el) => el.scrollWidth - el.clientWidth,
+      )
+      for (let i = 0; i < 5 && (await at()) < end - 1; i++) {
+        const before = await at()
+        await next(page).click()
+        await expect.poll(at).toBeGreaterThan(before)
+        await settled(track(page))
+      }
+      expect(await at()).toBeGreaterThanOrEqual(end - 1)
+      // Nothing is left to show, so this press goes nowhere.
+      await next(page).evaluate((el: HTMLElement) => el.click())
+      await settled(track(page))
+      await prev(page).click()
+      await expect.poll(at).toBeLessThan(end - 1)
+    })
+
+  test('a move to a slide that shares the end reports one slide', async ({
+    page,
+  }) => {
+    await page.goto('/?third')
+    await page.getByRole('tab', { name: 'Go to slide 5' }).click()
+    await settled(track(page))
+    await page.waitForTimeout(400)
+    await expect(page.getByTestId('log')).toHaveText(/^\d$/)
+  })
+
   test('pressing Back mid-scroll returns to the first slide', async ({
     page,
   }) => {

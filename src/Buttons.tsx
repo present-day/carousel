@@ -1,5 +1,6 @@
-import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
+import { type CSSProperties, type ReactNode, useRef } from 'react'
 import { useCarouselContext } from './context'
+import { useIsomorphicLayoutEffect } from './useIsomorphicLayoutEffect'
 
 export type CarouselButtonProps = {
   className?: string
@@ -21,8 +22,9 @@ function StepButton({
   const { scrollBySlides, focusTrack } = useCarouselContext(component)
   const focusedRef = useRef(false)
 
-  // A button that disables itself drops keyboard focus back to the page.
-  useEffect(() => {
+  // A button that disables itself drops keyboard focus back to the page. Runs
+  // before Firefox gets to blur it.
+  useIsomorphicLayoutEffect(() => {
     if (!disabled || !focusedRef.current) return
     focusedRef.current = false
     focusTrack()

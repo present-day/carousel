@@ -23,7 +23,9 @@ function Demo(props: Partial<CarouselProps>) {
         onSlideChange={(index) => setSettled((log) => [...log, index])}
         classNames={{
           track: vertical ? 'vertical-track' : undefined,
-          slide: half ? 'slide half' : 'slide',
+          slide: ['slide', half && 'half', params.has('third') && 'third']
+            .filter(Boolean)
+            .join(' '),
         }}
         {...props}
       >

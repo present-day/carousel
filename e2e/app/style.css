@@ -40,3 +40,6 @@ h1 {
 .page {
   height: 150vh;
 }
+.third {
+  flex: 0 0 33.333%;
+}
