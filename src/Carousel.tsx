@@ -230,6 +230,26 @@ export function Carousel({
     }
   }, [horizontal, measure, setActive])
 
+  // Not every browser makes scrolling elements keyboard-focusable on its own.
+  // Slides are observed too, since they can grow without resizing the track.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const update = () => {
+      const overflows = horizontal
+        ? track.scrollWidth - track.clientWidth > 1
+        : track.scrollHeight - track.clientHeight > 1
+      if (overflows) track.tabIndex = 0
+      else track.removeAttribute('tabindex')
+    }
+    update()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(update)
+    observer.observe(track)
+    for (const slide of track.children) observer.observe(slide)
+    return () => observer.disconnect()
+  }, [horizontal, slideCount])
+
   // Layout changes (container resize, slide size changes) can silently move
   // the snapped slide; re-derive active from the current scroll position.
   // Real browsers deliver an initial callback right after `observe()` is

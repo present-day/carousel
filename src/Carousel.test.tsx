@@ -488,6 +488,35 @@ describe('initial mount positioning', () => {
   })
 })
 
+describe('keyboard access to the track', () => {
+  const trackOf = () =>
+    screen
+      .getByRole('group', { name: 'Demo' })
+      .querySelector('[data-orientation]')
+  const carousel = (count: number) => (
+    <Carousel aria-label="Demo">
+      {Array.from({ length: count }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: the slides never reorder
+        <Slide key={i}>{i}</Slide>
+      ))}
+    </Carousel>
+  )
+
+  it('puts the track in the tab order only while it overflows', () => {
+    const restore = mockLayoutPrototype()
+    try {
+      const { rerender } = render(carousel(3))
+      expect(trackOf()).toHaveAttribute('tabindex', '0')
+      rerender(carousel(1))
+      expect(trackOf()).not.toHaveAttribute('tabindex')
+      rerender(carousel(2))
+      expect(trackOf()).toHaveAttribute('tabindex', '0')
+    } finally {
+      restore()
+    }
+  })
+})
+
 describe('activeIndex clamping', () => {
   it('clamps an out-of-bounds defaultSlide to the last slide', () => {
     render(

@@ -17,7 +17,7 @@ The [Overview](https://present-day.github.io/carousel/?path=/story/carousel--ove
 - **Built on the 2026 primitives.** Active-slide state comes from the browser's own `scrollsnapchanging`/`scrollsnapchange` events (Chrome/Edge 129+, Safari 18.2+) with a tiny fallback — not from reverse-engineered scroll math as the primary path.
 - **Tiny.** Zero runtime dependencies; a thin state/a11y layer over what the browser already does.
 - **Headless.** No bundled CSS, no theme to fight — style everything via `classNames`, including fully custom markers via `renderMarker`.
-- **Accessible by default.** WAI-ARIA carousel pattern: labeled slides, marker tablist with roving tabindex and keyboard nav, honest `prefers-reduced-motion` handling.
+- **Accessible by default.** WAI-ARIA carousel pattern: labeled slides, marker tablist with roving tabindex and keyboard nav, a track the keyboard can focus and scroll while it overflows, honest `prefers-reduced-motion` handling.
 
 No infinite looping or autoplay. Looping requires scroll-teleport hacks to fake an infinite track; autoplay just needs a timer, but it's out of scope to keep this library tiny and headless. If you need either, use Embla.
 
