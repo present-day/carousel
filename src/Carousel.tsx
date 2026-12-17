@@ -53,6 +53,9 @@ export function Carousel({
     (item) => !(isValidElement(item) && item.type === Slide),
   )
   const slideCount = slideItems.length
+  const slideKeys = slideItems
+    .map((item) => (isValidElement(item) ? item.key : ''))
+    .join()
 
   const trackRef = useRef<HTMLDivElement | null>(null)
   const slideElsRef = useRef<Array<HTMLElement | null>>([])
@@ -246,9 +249,11 @@ export function Carousel({
     if (typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(update)
     observer.observe(track)
-    for (const slide of track.children) observer.observe(slide)
+    for (const slide of track.children) {
+      observer.observe(slide, { box: 'border-box' })
+    }
     return () => observer.disconnect()
-  }, [horizontal, slideCount])
+  }, [horizontal, slideKeys])
 
   // Layout changes (container resize, slide size changes) can silently move
   // the snapped slide; re-derive active from the current scroll position.

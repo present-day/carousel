@@ -517,6 +517,40 @@ describe('keyboard access to the track', () => {
   })
 })
 
+describe('slide size tracking', () => {
+  it('follows replaced slides and padding changes when the count stays the same', () => {
+    const observed = new Map<Element, ResizeObserverOptions | undefined>()
+    class RecordingResizeObserver {
+      #targets: Element[] = []
+      observe(target: Element, options?: ResizeObserverOptions) {
+        this.#targets.push(target)
+        observed.set(target, options)
+      }
+      unobserve() {}
+      disconnect() {
+        for (const target of this.#targets) observed.delete(target)
+      }
+    }
+    vi.stubGlobal('ResizeObserver', RecordingResizeObserver)
+    try {
+      const { rerender } = render(
+        <Carousel aria-label="Demo">
+          <Slide key="a">a</Slide>
+        </Carousel>,
+      )
+      rerender(
+        <Carousel aria-label="Demo">
+          <Slide key="b">b</Slide>
+        </Carousel>,
+      )
+      const slide = screen.getByText('b')
+      expect(observed.get(slide)).toEqual({ box: 'border-box' })
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+})
+
 describe('activeIndex clamping', () => {
   it('clamps an out-of-bounds defaultSlide to the last slide', () => {
     render(
