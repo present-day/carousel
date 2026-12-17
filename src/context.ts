@@ -9,6 +9,9 @@ export type CarouselContextValue = {
   getSlideId: (index: number) => string
   registerSlide: (index: number, el: HTMLElement | null) => void
   scrollToIndex: (index: number) => void
+  /** Moves from where the carousel is heading, not from where it is. */
+  scrollBySlides: (count: number) => void
+  focusTrack: () => void
   slideClassName?: string
 }
 

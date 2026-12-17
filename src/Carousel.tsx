@@ -16,7 +16,12 @@ import {
 } from './context'
 import { join } from './join'
 import { Slide } from './Slide'
-import { getActiveFromScroll, getSnapPositions } from './snapMath'
+import {
+  getActiveFromScroll,
+  getScrollOffset,
+  getSnapPositions,
+  isRtl,
+} from './snapMath'
 import {
   prefersReducedMotion,
   supportsScrollEnd,
@@ -79,9 +84,12 @@ export function Carousel({
   }, [])
 
   const lastSettledRef = useRef(isControlled ? slide : defaultSlide)
+  /** The slide a scroll under way is heading for. */
+  const aimRef = useRef<number | null>(null)
 
   const setActive = useCallback(
     (index: number, settled: boolean) => {
+      if (settled) aimRef.current = null
       if (!isControlled) setInternalActive(index)
       if (settled && index !== lastSettledRef.current) {
         lastSettledRef.current = index
@@ -97,8 +105,14 @@ export function Carousel({
     const slides = slideElsRef.current.filter(
       (el): el is HTMLElement => el !== null,
     )
-    return getSnapPositions(track, slides, align, orientation)
-  }, [align, orientation])
+    return getSnapPositions(
+      track,
+      slides,
+      align,
+      orientation,
+      horizontal && isRtl(track),
+    )
+  }, [align, horizontal, orientation])
 
   const scrollToIndex = useCallback(
     (index: number) => {
@@ -110,11 +124,23 @@ export function Carousel({
       const behavior: ScrollBehavior = prefersReducedMotion()
         ? 'auto'
         : 'smooth'
+      aimRef.current = clamped
       track.scrollTo(
-        horizontal ? { left: target, behavior } : { top: target, behavior },
+        horizontal
+          ? { left: isRtl(track) ? -target : target, behavior }
+          : { top: target, behavior },
       )
     },
     [horizontal, measure, slideCount],
+  )
+
+  const scrollBySlides = useCallback(
+    (count: number) => scrollToIndex((aimRef.current ?? activeIndex) + count),
+    [activeIndex, scrollToIndex],
+  )
+  const focusTrack = useCallback(
+    () => trackRef.current?.focus({ preventScroll: true }),
+    [],
   )
 
   // Mount-only: instantly position the track at the initial active slide
@@ -127,7 +153,7 @@ export function Carousel({
     if (!track || activeIndex <= 0) return
     const target = measure()[activeIndex]
     if (target === undefined) return
-    if (horizontal) track.scrollLeft = target
+    if (horizontal) track.scrollLeft = isRtl(track) ? -target : target
     else track.scrollTop = target
     // Mount-only by design: re-positioning after this belongs to
     // scrollToIndex (controlled-prop effect, Markers, Prev/Next), not here.
@@ -149,10 +175,7 @@ export function Carousel({
     let frame = 0
     let settleTimer: ReturnType<typeof setTimeout> | undefined
     const readActive = () =>
-      getActiveFromScroll(
-        horizontal ? track.scrollLeft : track.scrollTop,
-        measure(),
-      )
+      getActiveFromScroll(getScrollOffset(track, horizontal), measure())
 
     const onScroll = () => {
       if (!frame) {
@@ -216,7 +239,7 @@ export function Carousel({
       const positions = measure()
       const target = positions[index]
       if (!track || target === undefined) return setActive(index, true)
-      const position = horizontal ? track.scrollLeft : track.scrollTop
+      const position = getScrollOffset(track, horizontal)
       setActive(
         Math.abs(target - position) <= 1
           ? index
@@ -225,9 +248,19 @@ export function Carousel({
       )
     }
 
+    // A glide that is stopped and returned to its start fires no
+    // scrollsnapchange, which would leave the slide it was heading for active.
+    const onScrollEnd = () =>
+      setActive(
+        getActiveFromScroll(getScrollOffset(track, horizontal), measure()),
+        true,
+      )
+
     track.addEventListener('scrollsnapchanging', onChanging)
     track.addEventListener('scrollsnapchange', onChange)
+    track.addEventListener('scrollend', onScrollEnd)
     return () => {
+      track.removeEventListener('scrollend', onScrollEnd)
       track.removeEventListener('scrollsnapchanging', onChanging)
       track.removeEventListener('scrollsnapchange', onChange)
     }
@@ -272,7 +305,7 @@ export function Carousel({
         firstDeliveryRef.current = false
         return
       }
-      const position = horizontal ? track.scrollLeft : track.scrollTop
+      const position = getScrollOffset(track, horizontal)
       setActive(getActiveFromScroll(position, measure()), false)
     })
     observer.observe(track)
@@ -306,6 +339,8 @@ export function Carousel({
       getSlideId,
       registerSlide,
       scrollToIndex,
+      scrollBySlides,
+      focusTrack,
       slideClassName: classNames?.slide,
     }),
     [
@@ -316,6 +351,8 @@ export function Carousel({
       getSlideId,
       registerSlide,
       scrollToIndex,
+      scrollBySlides,
+      focusTrack,
       classNames?.slide,
     ],
   )
@@ -333,6 +370,7 @@ export function Carousel({
       >
         <div
           ref={trackRef}
+          {...(ariaLabel ? { role: 'region', 'aria-label': ariaLabel } : null)}
           data-orientation={orientation}
           className={classNames?.track}
           style={trackStyle}

@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react'
 import { useCarouselContext } from './context'
 
 export type CarouselButtonProps = {
@@ -8,45 +8,70 @@ export type CarouselButtonProps = {
   'aria-label'?: string
 }
 
-export function Prev({
-  className,
-  style,
-  children,
-  'aria-label': ariaLabel = 'Previous slide',
-}: CarouselButtonProps) {
-  const { activeIndex, scrollToIndex } = useCarouselContext('Carousel.Prev')
+function StepButton({
+  step,
+  disabled,
+  component,
+  ...props
+}: CarouselButtonProps & {
+  step: 1 | -1
+  disabled: boolean
+  component: string
+}) {
+  const { scrollBySlides, focusTrack } = useCarouselContext(component)
+  const focusedRef = useRef(false)
+
+  // A button that disables itself drops keyboard focus back to the page.
+  useEffect(() => {
+    if (!disabled || !focusedRef.current) return
+    focusedRef.current = false
+    focusTrack()
+  }, [disabled, focusTrack])
+
   return (
     <button
       type="button"
+      disabled={disabled}
+      onClick={() => scrollBySlides(step)}
+      onFocus={() => {
+        focusedRef.current = true
+      }}
+      onBlur={() => {
+        focusedRef.current = false
+      }}
+      {...props}
+    />
+  )
+}
+
+export function Prev({
+  'aria-label': ariaLabel = 'Previous slide',
+  ...props
+}: CarouselButtonProps) {
+  const { activeIndex } = useCarouselContext('Carousel.Prev')
+  return (
+    <StepButton
+      {...props}
       aria-label={ariaLabel}
+      component="Carousel.Prev"
+      step={-1}
       disabled={activeIndex <= 0}
-      onClick={() => scrollToIndex(activeIndex - 1)}
-      className={className}
-      style={style}
-    >
-      {children}
-    </button>
+    />
   )
 }
 
 export function Next({
-  className,
-  style,
-  children,
   'aria-label': ariaLabel = 'Next slide',
+  ...props
 }: CarouselButtonProps) {
-  const { activeIndex, slideCount, scrollToIndex } =
-    useCarouselContext('Carousel.Next')
+  const { activeIndex, slideCount } = useCarouselContext('Carousel.Next')
   return (
-    <button
-      type="button"
+    <StepButton
+      {...props}
       aria-label={ariaLabel}
+      component="Carousel.Next"
+      step={1}
       disabled={activeIndex >= slideCount - 1}
-      onClick={() => scrollToIndex(activeIndex + 1)}
-      className={className}
-      style={style}
-    >
-      {children}
-    </button>
+    />
   )
 }
