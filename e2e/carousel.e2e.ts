@@ -115,9 +115,7 @@ test.describe('keyboard', () => {
           ) || (document.activeElement as HTMLButtonElement).disabled === true,
       )
     expect(await lost()).toBe(false)
-    await tabTo(page, 'Previous slide').catch(async () => {
-      await prev(page).focus()
-    })
+    await tabTo(page, 'Previous slide')
     for (const n of [3, 2, 1, 0]) {
       await page.keyboard.press('Space')
       await expectAt(page, n)
