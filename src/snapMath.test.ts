@@ -60,6 +60,22 @@ describe('getSnapPositions', () => {
     ).toEqual([0, 300, 600])
   })
 
+  it('measures from the right edge in RTL', () => {
+    const track = fakeTrack()
+    const slides = [0, -300, -600].map((offsetLeft) =>
+      fakeSlide({ offsetLeft }),
+    )
+    expect(
+      getSnapPositions(
+        track,
+        slides,
+        CAROUSEL_ALIGN.start,
+        CAROUSEL_ORIENTATION.horizontal,
+        true,
+      ),
+    ).toEqual([0, 300, 600])
+  })
+
   it('clamps positions to maxScroll', () => {
     // 4 half-width slides: last two both clamp to maxScroll = 600 - 300 = 300...
     const track = fakeTrack({ clientWidth: 300, scrollWidth: 600 })

@@ -27,8 +27,20 @@ export function getActiveFromScroll(
   return best
 }
 
+/** RTL tracks scroll from 0 down to negative values. */
+export function isRtl(el: HTMLElement): boolean {
+  return getComputedStyle(el).direction === 'rtl'
+}
+
+/** How far the track is scrolled from its first slide, in either reading direction. */
+export function getScrollOffset(track: HTMLElement, horizontal: boolean) {
+  if (!horizontal) return track.scrollTop
+  // Safari also reports the stretch past the first slide, as the opposite sign.
+  return Math.max(0, isRtl(track) ? -track.scrollLeft : track.scrollLeft)
+}
+
 /**
- * Target scroll offset for each slide, clamped to the scrollable range.
+ * Distance from the first slide to each slide, clamped to the scrollable range.
  * Assumes `track` is the slides' offsetParent (track is position: relative).
  */
 export function getSnapPositions(
@@ -36,14 +48,19 @@ export function getSnapPositions(
   slides: HTMLElement[],
   align: CarouselAlign,
   orientation: CarouselOrientation,
+  rtl = false,
 ): number[] {
   const horizontal = orientation === CAROUSEL_ORIENTATION.horizontal
   const viewport = horizontal ? track.clientWidth : track.clientHeight
   const content = horizontal ? track.scrollWidth : track.scrollHeight
   const maxScroll = Math.max(0, content - viewport)
   return slides.map((slide) => {
-    const offset = horizontal ? slide.offsetLeft : slide.offsetTop
     const size = horizontal ? slide.offsetWidth : slide.offsetHeight
+    const offset = !horizontal
+      ? slide.offsetTop
+      : rtl
+        ? viewport - slide.offsetLeft - size
+        : slide.offsetLeft
     const raw =
       align === CAROUSEL_ALIGN.center ? offset - (viewport - size) / 2 : offset
     return Math.min(Math.max(raw, 0), maxScroll)

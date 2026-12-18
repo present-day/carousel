@@ -1,0 +1,45 @@
+body {
+  margin: 0;
+  font:
+    1rem / 1.4 system-ui,
+    sans-serif;
+}
+h1 {
+  margin: 0.5rem;
+  font-size: 1.25rem;
+}
+.slide {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 160px;
+  background: #1d2a40;
+  color: #fff;
+}
+.half {
+  width: 50%;
+}
+.vertical-track {
+  height: 160px;
+}
+.markers,
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+}
+.marker {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+}
+.marker-active {
+  background: #1d2a40;
+}
+.page {
+  height: 150vh;
+}
+.third {
+  flex: 0 0 33.333%;
+}

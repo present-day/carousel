@@ -37,16 +37,25 @@ Peer dependencies: `react`, `react-dom` (v18 or v19).
 import { useState } from 'react'
 import { Carousel } from '@present-day/carousel'
 
-const [current, setCurrent] = useState(0)
+const slide = { width: '100%', height: 200 }
 
-<Carousel aria-label="Featured products" onSlideChange={setCurrent}>
-  <Carousel.Slide className="slide">1</Carousel.Slide>
-  <Carousel.Slide className="slide">2</Carousel.Slide>
-  <Carousel.Slide className="slide">3</Carousel.Slide>
-  <Carousel.Markers />
-  <Carousel.Prev>←</Carousel.Prev>
-  <Carousel.Next>→</Carousel.Next>
-</Carousel>
+export default function App() {
+  const [current, setCurrent] = useState(0)
+
+  return (
+    <>
+      <Carousel aria-label="Featured products" onSlideChange={setCurrent}>
+        <Carousel.Slide style={slide}>1</Carousel.Slide>
+        <Carousel.Slide style={slide}>2</Carousel.Slide>
+        <Carousel.Slide style={slide}>3</Carousel.Slide>
+        <Carousel.Markers />
+        <Carousel.Prev>←</Carousel.Prev>
+        <Carousel.Next>→</Carousel.Next>
+      </Carousel>
+      <p>Slide {current + 1} of 3</p>
+    </>
+  )
+}
 ```
 
 `Carousel.Markers`, `Carousel.Prev`, and `Carousel.Next` are optional — mix in whichever controls you need, in any order, as siblings of the slides.
@@ -73,7 +82,7 @@ Slides size themselves via CSS — the library never sets widths. `width: 100%` 
 | `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` | Scroll axis |
 | `align` | `'start' \| 'center'` | `'start'` | `scroll-snap-align` of slides |
 | `classNames` | `{ root?, track?, slide? }` | — | Class names for the root, track, and slides |
-| `aria-label` | `string` | — | Accessible name for the carousel region |
+| `aria-label` | `string` | — | Accessible name for the carousel and its scrolling track. Always set one |
 | `className` | `string` | — | Added to the root element |
 | `style` | `CSSProperties` | — | Added to the root element |
 
@@ -181,6 +190,8 @@ The root element carries `data-active-slide={index}` at all times, so you can ta
 bun run storybook   # http://localhost:6006 (toolbar: Theme)
 bun run test
 bun run build
+bun run test:e2e   # Chromium, Firefox and WebKit; run `bunx playwright install` once first
+bun run test:size   # fails when the gzipped size is over its budget
 ```
 
 To test swipe feel on a phone, open a story's standalone `iframe.html?id=<story-id>` URL (for example, `https://present-day.github.io/carousel/iframe.html?id=carousel--horizontal`) so the Storybook UI doesn't compete with the carousel for touch gestures.

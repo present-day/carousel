@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "allowJs": false,
+    "types": ["node", "vite/client"],
+    "paths": { "@present-day/carousel": ["../src/index.ts"] }
+  },
+  "include": ["."],
+  "exclude": []
+}

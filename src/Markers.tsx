@@ -1,6 +1,7 @@
 import { type KeyboardEvent, type ReactNode, useRef } from 'react'
 import { useCarouselContext } from './context'
 import { join } from './join'
+import { isRtl } from './snapMath'
 import { CAROUSEL_ORIENTATION, type CarouselMarkersClassNames } from './types'
 
 export type CarouselMarkersProps = {
@@ -32,8 +33,9 @@ export function Markers({
   }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const prevKey = horizontal ? 'ArrowLeft' : 'ArrowUp'
-    const nextKey = horizontal ? 'ArrowRight' : 'ArrowDown'
+    const rtl = isRtl(event.currentTarget)
+    const prevKey = !horizontal ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft'
+    const nextKey = !horizontal ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight'
     let target = -1
     if (event.key === prevKey) target = Math.max(0, activeIndex - 1)
     else if (event.key === nextKey)
