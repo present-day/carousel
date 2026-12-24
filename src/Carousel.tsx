@@ -84,6 +84,8 @@ export function Carousel({
   }, [])
 
   const lastSettledRef = useRef(isControlled ? slide : defaultSlide)
+  /** The `slide` prop's latest value, until a scroll settles. */
+  const askedRef = useRef<number | null>(null)
   /** The slide a scroll under way is heading for. */
   const aimRef = useRef<number | null>(null)
   /** Whether that scroll follows the `slide` prop rather than the user. */
@@ -93,7 +95,12 @@ export function Carousel({
     (index: number, settled: boolean) => {
       if (settled) aimRef.current = null
       if (!isControlled) setInternalActive(index)
-      if (settled && index !== lastSettledRef.current) {
+      if (!settled) return
+      // The user can go back to the last settled slide before the one the
+      // prop asked for is reached; the parent still has to hear of it.
+      const missed = askedRef.current !== null && askedRef.current !== index
+      askedRef.current = null
+      if (index !== lastSettledRef.current || missed) {
         lastSettledRef.current = index
         onSlideChange?.(index)
       }
@@ -198,6 +205,7 @@ export function Carousel({
   // Controlled mode: follow the slide prop.
   useEffect(() => {
     if (!isControlled) return
+    askedRef.current = slide
     const headingElsewhere =
       followingRef.current &&
       aimRef.current !== null &&

@@ -110,6 +110,20 @@ test.describe('gesture', () => {
   })
 })
 
+test('a controlled slide hears of the user going back mid-scroll', async ({
+  page,
+}) => {
+  await page.goto('/?controlled')
+  await page.getByRole('button', { name: 'Jump to four' }).click()
+  await expect
+    .poll(() => track(page).evaluate((el) => el.scrollLeft))
+    .toBeGreaterThan(0)
+  await page
+    .getByRole('tab', { name: 'Go to slide 1' })
+    .evaluate((marker: HTMLElement) => marker.click())
+  await expectAt(page, 0)
+})
+
 test.describe('keyboard', () => {
   test('the buttons reach every slide and focus is never lost', async ({
     page,

@@ -294,6 +294,26 @@ describe('controlled mode', () => {
     expect(scrollTo.mock.calls).toEqual([[{ left: 0, behavior: 'smooth' }]])
   })
 
+  it('reports the slide it was on when the user goes back to it mid-glide', () => {
+    const onSlideChange = vi.fn()
+    const tree = (slide: number) => (
+      <Carousel aria-label="Demo" slide={slide} onSlideChange={onSlideChange}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>
+    )
+    const { rerender } = render(tree(0))
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    vi.spyOn(track, 'scrollTo').mockImplementation(() => {})
+    rerender(tree(2))
+    track.scrollLeft = 0
+    fireEvent(track, new Event('scrollend'))
+    expect(onSlideChange.mock.calls).toEqual([[0]])
+    fireEvent(track, new Event('scrollend'))
+    expect(onSlideChange).toHaveBeenCalledTimes(1)
+  })
+
   it('glides on along the new axis when orientation changes', () => {
     const tree = (slide: number, orientation: 'horizontal' | 'vertical') => (
       <Carousel aria-label="Demo" slide={slide} orientation={orientation}>
