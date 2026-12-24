@@ -196,6 +196,10 @@ bun run test:size   # fails when the gzipped size is over its budget
 
 To test swipe feel on a phone, open a story's standalone `iframe.html?id=<story-id>` URL (for example, `https://present-day.github.io/carousel/iframe.html?id=carousel--horizontal`) so the Storybook UI doesn't compete with the carousel for touch gestures.
 
+## Publishing (maintainers)
+
+Commits on `main` that start with `fix:` or `feat:` keep a release pull request open, with the next version and `CHANGELOG.md`. Merging it tags the release and publishes it from the same `publish-npm.yml` run, through npm trusted publishing (OIDC, no token). The release pull request is opened by GitHub Actions, so CI does not run on it; `main` has already passed. A `vX.Y.Z` tag pushed by hand still publishes.
+
 ## Made by Present Day
 
 [Present Day](https://present.day) is a small New York studio that designs and builds apps that ship. See what else we've made, or hire us to build yours, at [present.day](https://present.day).
