@@ -1,6 +1,6 @@
 {
   "name": "@present-day/carousel",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Headless React carousel built on native CSS scroll snap",
   "type": "commonjs",
   "main": "dist/index.js",
