@@ -94,6 +94,20 @@ test.describe('gesture', () => {
     await page.getByRole('button', { name: 'Jump to four' }).click()
     await expectAt(page, 3)
   })
+
+  test('goes back when a controlled slide is set back mid-scroll', async ({
+    page,
+  }) => {
+    await page.goto('/?controlled')
+    await page.getByRole('button', { name: 'Jump to four' }).click()
+    await expect
+      .poll(() => track(page).evaluate((el) => el.scrollLeft))
+      .toBeGreaterThan(0)
+    await page
+      .getByRole('button', { name: 'Back to one' })
+      .evaluate((button: HTMLElement) => button.click())
+    await expectAt(page, 0)
+  })
 })
 
 test.describe('keyboard', () => {

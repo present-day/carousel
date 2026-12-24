@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Next } from './Buttons'
 import { Carousel } from './Carousel'
 import { Slide } from './Slide'
 
@@ -255,6 +256,59 @@ describe('controlled mode', () => {
     )
 
     expect(scrollTo).toHaveBeenCalledWith({ left: 600, behavior: 'smooth' })
+  })
+
+  it('goes back when the slide prop is set back before the glide ends', () => {
+    const tree = (slide: number) => (
+      <Carousel aria-label="Demo" slide={slide} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+        <Slide>three</Slide>
+      </Carousel>
+    )
+    const { rerender } = render(tree(0))
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    const scrollTo = vi.spyOn(track, 'scrollTo')
+    rerender(tree(2))
+    rerender(tree(0))
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' })
+  })
+
+  it('goes back once the scroll position catches up with the glide', () => {
+    vi.useFakeTimers()
+    const tree = (slide: number) => (
+      <Carousel aria-label="Demo" slide={slide} onSlideChange={() => {}}>
+        <Slide>one</Slide>
+        <Slide>two</Slide>
+      </Carousel>
+    )
+    const { rerender } = render(tree(0))
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    const scrollTo = vi.spyOn(track, 'scrollTo').mockImplementation(() => {})
+    rerender(tree(1))
+    rerender(tree(0))
+    scrollTo.mockClear()
+    track.scrollLeft = 40
+    vi.advanceTimersByTime(100)
+    vi.useRealTimers()
+    expect(scrollTo.mock.calls).toEqual([[{ left: 0, behavior: 'smooth' }]])
+  })
+
+  it('leaves a glide the user started alone when slides are added', () => {
+    const tree = (names: string[]) => (
+      <Carousel aria-label="Demo" slide={0} onSlideChange={() => {}}>
+        {names.map((name) => (
+          <Slide key={name}>{name}</Slide>
+        ))}
+        <Next />
+      </Carousel>
+    )
+    const { rerender } = render(tree(['one', 'two']))
+    const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+    const scrollTo = vi.spyOn(track, 'scrollTo')
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
+    rerender(tree(['one', 'two', 'three']))
+    expect(scrollTo.mock.calls).toEqual([[{ left: 300, behavior: 'smooth' }]])
   })
 })
 
