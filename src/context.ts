@@ -3,6 +3,8 @@ import type { CarouselAlign, CarouselOrientation } from './types'
 
 export type CarouselContextValue = {
   activeIndex: number
+  /** Where a glide under way is going; `activeIndex` at rest. */
+  headingIndex: number
   slideCount: number
   orientation: CarouselOrientation
   align: CarouselAlign

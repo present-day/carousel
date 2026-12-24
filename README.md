@@ -113,7 +113,7 @@ Renders nothing when there's one slide or fewer.
 | `style` | `CSSProperties` | — | Added to the button |
 | `aria-label` | `string` | `'Previous slide'` / `'Next slide'` | Accessible name |
 
-Both buttons `disabled` at their respective end of the carousel.
+Both buttons are `disabled` at their respective end of the carousel, but not while it is still gliding away from that end.
 
 ## Vertical orientation
 

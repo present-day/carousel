@@ -110,6 +110,18 @@ test.describe('gesture', () => {
   })
 })
 
+test('Previous takes back a Next from the first slide straight away', async ({
+  page,
+}) => {
+  await page.goto('/?controlled')
+  await next(page).click()
+  await page
+    .getByRole('button', { name: 'Previous' })
+    .evaluate((button: HTMLElement) => button.click())
+  await page.waitForTimeout(1000)
+  await expectAt(page, 0)
+})
+
 test('a controlled slide hears of the user going back mid-scroll', async ({
   page,
 }) => {

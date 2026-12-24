@@ -67,6 +67,19 @@ describe('Carousel.Prev / Carousel.Next', () => {
     expect(scrollTo).toHaveBeenCalledWith({ left: 300, behavior: 'smooth' })
   })
 
+  it('lets Prev take back a Next that is still gliding', () => {
+    renderCarousel(0)
+    const track = mockLayout()
+    const scrollTo = vi.spyOn(track, 'scrollTo').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
+    const prev = screen.getByRole('button', { name: 'Previous slide' })
+    expect(prev).toBeEnabled()
+    fireEvent.click(prev)
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' })
+    fireEvent(track, new Event('scrollend'))
+    expect(prev).toBeDisabled()
+  })
+
   it('accepts custom labels and children', () => {
     render(
       <Carousel aria-label="Demo">
