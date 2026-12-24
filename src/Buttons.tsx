@@ -50,14 +50,14 @@ export function Prev({
   'aria-label': ariaLabel = 'Previous slide',
   ...props
 }: CarouselButtonProps) {
-  const { activeIndex } = useCarouselContext('Carousel.Prev')
+  const { activeIndex, headingIndex } = useCarouselContext('Carousel.Prev')
   return (
     <StepButton
       {...props}
       aria-label={ariaLabel}
       component="Carousel.Prev"
       step={-1}
-      disabled={activeIndex <= 0}
+      disabled={Math.max(activeIndex, headingIndex) <= 0}
     />
   )
 }
@@ -66,14 +66,15 @@ export function Next({
   'aria-label': ariaLabel = 'Next slide',
   ...props
 }: CarouselButtonProps) {
-  const { activeIndex, slideCount } = useCarouselContext('Carousel.Next')
+  const { activeIndex, headingIndex, slideCount } =
+    useCarouselContext('Carousel.Next')
   return (
     <StepButton
       {...props}
       aria-label={ariaLabel}
       component="Carousel.Next"
       step={1}
-      disabled={activeIndex >= slideCount - 1}
+      disabled={Math.min(activeIndex, headingIndex) >= slideCount - 1}
     />
   )
 }

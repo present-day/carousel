@@ -88,12 +88,16 @@ export function Carousel({
   const askedRef = useRef<number | null>(null)
   /** The slide a scroll under way is heading for. */
   const aimRef = useRef<number | null>(null)
+  const [heading, setHeading] = useState<number | null>(null)
   /** Whether that scroll follows the `slide` prop rather than the user. */
   const followingRef = useRef(false)
 
   const setActive = useCallback(
     (index: number, settled: boolean) => {
-      if (settled) aimRef.current = null
+      if (settled) {
+        aimRef.current = null
+        setHeading(null)
+      }
       if (!isControlled) setInternalActive(index)
       if (!settled) return
       // The user can go back to the last settled slide before the one the
@@ -144,6 +148,7 @@ export function Carousel({
       const moves = !isThere()
       // With nowhere to go, no scroll would end and clear the aim.
       aimRef.current = moves || interrupts ? clamped : null
+      setHeading(aimRef.current)
       followingRef.current = false
       const scroll = () =>
         track.scrollTo(
@@ -387,6 +392,7 @@ export function Carousel({
   const contextValue = useMemo<CarouselContextValue>(
     () => ({
       activeIndex,
+      headingIndex: heading ?? activeIndex,
       slideCount,
       orientation,
       align,
@@ -399,6 +405,7 @@ export function Carousel({
     }),
     [
       activeIndex,
+      heading,
       slideCount,
       orientation,
       align,
