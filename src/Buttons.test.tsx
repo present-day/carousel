@@ -80,6 +80,26 @@ describe('Carousel.Prev / Carousel.Next', () => {
     expect(prev).toBeDisabled()
   })
 
+  it('keeps a Prev that the browser ends in mid-glide', () => {
+    renderCarousel(0)
+    const track = mockLayout()
+    const scrollTo = vi.spyOn(track, 'scrollTo').mockImplementation(() => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }))
+    const prev = screen.getByRole('button', { name: 'Previous slide' })
+    fireEvent.click(prev)
+    track.scrollLeft = 200
+    fireEvent(track, new Event('scrollend'))
+    expect(screen.getByRole('group', { name: 'Demo' })).toHaveAttribute(
+      'data-active-slide',
+      '0',
+    )
+    expect(scrollTo).toHaveBeenCalledTimes(3)
+    expect(scrollTo).toHaveBeenLastCalledWith({ left: 0, behavior: 'smooth' })
+    track.scrollLeft = 0
+    fireEvent(track, new Event('scrollend'))
+    expect(prev).toBeDisabled()
+  })
+
   it('accepts custom labels and children', () => {
     render(
       <Carousel aria-label="Demo">

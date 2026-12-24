@@ -246,7 +246,19 @@ export function Carousel({
         )
       }
     }
-    const onScrollEnd = () => setActive(readActive(), true)
+    const onScrollEnd = () => {
+      const aim = aimRef.current
+      const position = getScrollOffset(track, horizontal)
+      const positions = measure()
+      const active = getActiveFromScroll(position, positions)
+      const between = Math.abs((positions[active] ?? position) - position) > 1
+      // Firefox can end the scroll of a press that takes a glide back while
+      // the glide is still under way, between slides.
+      if (aim === null || !between) return setActive(active, true)
+      const following = followingRef.current
+      scrollToIndex(aim)
+      followingRef.current = following
+    }
 
     track.addEventListener('scroll', onScroll, { passive: true })
     if (supportsScrollEnd()) track.addEventListener('scrollend', onScrollEnd)
@@ -256,7 +268,7 @@ export function Carousel({
       track.removeEventListener('scroll', onScroll)
       track.removeEventListener('scrollend', onScrollEnd)
     }
-  }, [horizontal, measure, setActive])
+  }, [horizontal, measure, scrollToIndex, setActive])
 
   // Native path: the browser reports its chosen snap target directly.
   // scrollsnapchanging fires mid-gesture (eager UI update); scrollsnapchange
