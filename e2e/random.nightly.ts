@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { finger, random, randomSeeds } from './helpers'
+import { atRest, finding, finger, random, randomSeeds } from './helpers'
 
 const QUERIES = [
   '',
@@ -83,57 +83,54 @@ for (const seed of randomSeeds()) {
     const { below, pick } = random(seed)
     const query = pick(QUERIES)
     const log: string[] = []
-    await page.goto(`/?${query}`)
+    const found = await finding(async () => {
+      await page.goto(`/?${query}`)
 
-    const steps = 3 + below(6)
-    if (project.name !== 'touch') {
-      const presses = Array.from(
-        { length: steps },
-        () => [pick(BUTTONS), pick(GAPS)] as const,
-      )
-      log.push(...presses.map(([name, gap]) => `${name}, ${gap}ms`))
-      await press(page, presses)
-    } else {
-      const touching = await finger(page)
-      for (let step = 0; step < steps; step++) {
-        if (below(10) < 3) {
-          const name = pick(BUTTONS)
-          log.push(name)
-          await press(page, [[name, 0]])
-        } else {
-          const { center, vertical, width, height } = await read(page)
-          const by = pick([-260, -120, -40, 40, 120, 260])
-          const moves = 1 + below(8)
-          const held = below(8) === 0 ? pick(BUTTONS) : null
-          log.push(`swipe ${by} in ${moves}${held ? `, ${held} held` : ''}`)
-          await touching.down(center)
-          await touching.move(
-            vertical
-              ? {
-                  x: center.x,
-                  y: Math.min(height - 2, Math.max(2, center.y + by)),
-                }
-              : {
-                  x: Math.min(width - 2, Math.max(2, center.x + by)),
-                  y: center.y,
-                },
-            moves,
-          )
-          if (held) await press(page, [[held, 0]])
-          await touching.up()
+      const steps = 3 + below(6)
+      if (project.name !== 'touch') {
+        const presses = Array.from(
+          { length: steps },
+          () => [pick(BUTTONS), pick(GAPS)] as const,
+        )
+        log.push(...presses.map(([name, gap]) => `${name}, ${gap}ms`))
+        await press(page, presses)
+      } else {
+        const touching = await finger(page)
+        for (let step = 0; step < steps; step++) {
+          if (below(10) < 3) {
+            const name = pick(BUTTONS)
+            log.push(name)
+            await press(page, [[name, 0]])
+          } else {
+            const { center, vertical, width, height } = await read(page)
+            const by = pick([-260, -120, -40, 40, 120, 260])
+            const moves = 1 + below(8)
+            const held = below(8) === 0 ? pick(BUTTONS) : null
+            log.push(`swipe ${by} in ${moves}${held ? `, ${held} held` : ''}`)
+            await touching.down(center)
+            await touching.move(
+              vertical
+                ? {
+                    x: center.x,
+                    y: Math.min(height - 2, Math.max(2, center.y + by)),
+                  }
+                : {
+                    x: Math.min(width - 2, Math.max(2, center.x + by)),
+                    y: center.y,
+                  },
+              moves,
+            )
+            if (held) await press(page, [[held, 0]])
+            await touching.up()
+          }
+          const gap = pick([0, 15, 50, 120, 250, 600])
+          log.push(`${gap}ms`)
+          await page.waitForTimeout(gap)
         }
-        const gap = pick([0, 15, 50, 120, 250, 600])
-        log.push(`${gap}ms`)
-        await page.waitForTimeout(gap)
       }
-    }
 
-    let found: string | null = null
-    for (let calm = 0, reads = 0; calm < 5 && reads < 30; reads++) {
-      await page.waitForTimeout(150)
-      found = wrong(await read(page))
-      calm = found ? 0 : calm + 1
-    }
+      return atRest(page, async () => wrong(await read(page)))
+    })
     expect(
       found,
       `random use failed: seed ${seed} in ${project.name} (?${query}) ended ${found}: ${log.join(', ')}`,
