@@ -91,12 +91,16 @@ export function Carousel({
   const [heading, setHeading] = useState<number | null>(null)
   /** Whether that scroll follows the `slide` prop rather than the user. */
   const followingRef = useRef(false)
+  /** The slide a glide was sent to, until a settle finds it there. */
+  const owedRef = useRef<number | null>(null)
+  const watchRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   const setActive = useCallback(
     (index: number, settled: boolean) => {
       if (settled) {
         aimRef.current = null
         setHeading(null)
+        if (index === owedRef.current) owedRef.current = null
       }
       if (!isControlled) setInternalActive(index)
       if (!settled) return
@@ -150,6 +154,8 @@ export function Carousel({
       aimRef.current = moves || interrupts ? clamped : null
       setHeading(aimRef.current)
       followingRef.current = false
+      clearTimeout(watchRef.current)
+      if (moves) owedRef.current = clamped
       const scroll = () =>
         track.scrollTo(
           horizontal
@@ -315,10 +321,25 @@ export function Carousel({
       )
     }
 
+    // Under load, Chrome can end a glide with neither event when it was sent
+    // off just as the glide before it stopped.
+    const onScroll = () => {
+      clearTimeout(watchRef.current)
+      if (owedRef.current === null) return
+      watchRef.current = setTimeout(() => {
+        if (owedRef.current === null) return
+        owedRef.current = null
+        onScrollEnd()
+      }, 150)
+    }
+
     track.addEventListener('scrollsnapchanging', onChanging)
     track.addEventListener('scrollsnapchange', onChange)
     track.addEventListener('scrollend', onScrollEnd)
+    track.addEventListener('scroll', onScroll, { passive: true })
     return () => {
+      clearTimeout(watchRef.current)
+      track.removeEventListener('scroll', onScroll)
       track.removeEventListener('scrollend', onScrollEnd)
       track.removeEventListener('scrollsnapchanging', onChanging)
       track.removeEventListener('scrollsnapchange', onChange)

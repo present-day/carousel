@@ -453,6 +453,31 @@ describe('native snap events path', () => {
 
   // Chrome fires a late scrollsnapchange naming slide 0 after the mount effect
   // jumps the track to a nonzero starting slide.
+  it('settles a glide that ends with no scrollend', () => {
+    vi.useFakeTimers()
+    try {
+      const onSlideChange = vi.fn()
+      const tree = (slide: number) => (
+        <Carousel aria-label="Demo" slide={slide} onSlideChange={onSlideChange}>
+          <Slide>one</Slide>
+          <Slide>two</Slide>
+          <Slide>three</Slide>
+        </Carousel>
+      )
+      const { rerender } = render(tree(0))
+      const track = mockLayout(screen.getByRole('group', { name: 'Demo' }))
+      vi.spyOn(track, 'scrollTo').mockImplementation(() => {})
+      rerender(tree(2))
+      fireEvent(track, new Event('scrollend'))
+      track.scrollLeft = 600
+      fireEvent.scroll(track)
+      act(() => vi.advanceTimersByTime(150))
+      expect(onSlideChange.mock.calls).toEqual([[0], [2]])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('ignores a stale scrollsnapchange after starting on a controlled slide', () => {
     const onSlideChange = vi.fn()
     const restore = mockLayoutPrototype(300)
