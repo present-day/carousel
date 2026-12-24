@@ -198,11 +198,11 @@ export function Carousel({
   // Controlled mode: follow the slide prop.
   useEffect(() => {
     if (!isControlled) return
-    const from =
-      followingRef.current && aimRef.current !== null
-        ? aimRef.current
-        : lastSettledRef.current
-    if (slide === from) return
+    const headingElsewhere =
+      followingRef.current &&
+      aimRef.current !== null &&
+      aimRef.current !== slide
+    if (slide === lastSettledRef.current && !headingElsewhere) return
     scrollToIndex(slide)
     followingRef.current = true
   }, [isControlled, slide, scrollToIndex])
