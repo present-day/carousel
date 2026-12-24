@@ -56,6 +56,9 @@ function Controlled() {
       <button type="button" onClick={() => setSlide(3)}>
         Jump to four
       </button>
+      <button type="button" onClick={() => setSlide(0)}>
+        Back to one
+      </button>
       <Demo slide={slide} onSlideChange={setSlide} />
     </>
   )

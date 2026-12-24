@@ -84,20 +84,34 @@ export function Carousel({
   }, [])
 
   const lastSettledRef = useRef(isControlled ? slide : defaultSlide)
+  /** The `slide` prop's latest value, until a scroll settles. */
+  const askedRef = useRef<number | null>(null)
   /** The slide a scroll under way is heading for. */
   const aimRef = useRef<number | null>(null)
+  /** Whether that scroll follows the `slide` prop rather than the user. */
+  const followingRef = useRef(false)
 
   const setActive = useCallback(
     (index: number, settled: boolean) => {
       if (settled) aimRef.current = null
       if (!isControlled) setInternalActive(index)
-      if (settled && index !== lastSettledRef.current) {
+      if (!settled) return
+      // The user can go back to the last settled slide before the one the
+      // prop asked for is reached; the parent still has to hear of it.
+      const missed = askedRef.current !== null && askedRef.current !== index
+      askedRef.current = null
+      if (index !== lastSettledRef.current || missed) {
         lastSettledRef.current = index
         onSlideChange?.(index)
       }
     },
     [isControlled, onSlideChange],
   )
+
+  const setActiveRef = useRef(setActive)
+  useIsomorphicLayoutEffect(() => {
+    setActiveRef.current = setActive
+  }, [setActive])
 
   const measure = useCallback((): number[] => {
     const track = trackRef.current
@@ -124,13 +138,29 @@ export function Carousel({
       const behavior: ScrollBehavior = prefersReducedMotion()
         ? 'auto'
         : 'smooth'
+      const isThere = () =>
+        Math.abs(target - getScrollOffset(track, horizontal)) <= 1
+      const interrupts = aimRef.current !== null
+      const moves = !isThere()
       // With nowhere to go, no scroll would end and clear the aim.
-      const moves = Math.abs(target - getScrollOffset(track, horizontal)) > 1
-      aimRef.current = moves ? clamped : null
-      track.scrollTo(
-        horizontal
-          ? { left: isRtl(track) ? -target : target, behavior }
-          : { top: target, behavior },
+      aimRef.current = moves || interrupts ? clamped : null
+      followingRef.current = false
+      const scroll = () =>
+        track.scrollTo(
+          horizontal
+            ? { left: isRtl(track) ? -target : target, behavior }
+            : { top: target, behavior },
+        )
+      scroll()
+      if (moves || !interrupts) return
+      // The browser may already be showing the glide this interrupts, which the
+      // scroll position only tells a frame or two later.
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (aimRef.current !== clamped || trackRef.current !== track) return
+          if (isThere()) setActiveRef.current(clamped, true)
+          else scroll()
+        }),
       )
     },
     [horizontal, measure, slideCount],
@@ -174,9 +204,15 @@ export function Carousel({
 
   // Controlled mode: follow the slide prop.
   useEffect(() => {
-    if (isControlled && slide !== lastSettledRef.current) {
-      scrollToIndex(slide)
-    }
+    if (!isControlled) return
+    askedRef.current = slide
+    const headingElsewhere =
+      followingRef.current &&
+      aimRef.current !== null &&
+      aimRef.current !== slide
+    if (slide === lastSettledRef.current && !headingElsewhere) return
+    scrollToIndex(slide)
+    followingRef.current = true
   }, [isControlled, slide, scrollToIndex])
 
   // Fallback active-state tracking for browsers without scroll-snap events
